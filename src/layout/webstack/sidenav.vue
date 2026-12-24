@@ -1,247 +1,92 @@
 <script lang="ts" setup>
-import { ref, watch } from 'vue'
-import Logo from './logo.vue'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import AppIcon from '@/components/app-icon.vue'
+import { sectionIcon, sectionId } from '@/utils/common'
+import type { ILink } from '@/config/websites'
 
-const props = defineProps({
-  menus: Array,
-  isActive: Boolean,
-})
+const props = defineProps<{
+  menus: {
+    title: string
+    links?: ILink[]
+  }[]
+  isActive: boolean
+  active: string
+}>()
 const emit = defineEmits(['update:isActive'])
+const closeButton = ref<HTMLButtonElement>()
 
-const innerMenus = ref<any[]>([])
-
-watch(
-  () => props.menus,
-  (newMenus: any) => {
-    innerMenus.value = newMenus.map((item: any) => {
-      const menu = { ...item }
-
-      if (menu.subMenu) {
-        menu.isExpand = false
-      }
-
-      return menu
-    })
-  },
-  { immediate: true }
-)
-
-const goToAnchor = (id: string) => {
-  // 小屏幕下需要关闭侧边栏，去掉 active 的类
+function close () {
   emit('update:isActive', false)
-
-  const target = document.getElementById(id)
-
-  document
-    .querySelector('.nav-container')
-    ?.scrollTo({ top: (target?.offsetTop || 0) - 30, behavior: 'smooth' })
 }
 
-const toggleExpand = (menu: any) => {
-  innerMenus.value = innerMenus.value.map((item) => {
-    if (item.title === menu.title) {
-      item.isExpand = !item.isExpand
-    }
-
-    return item
-  })
+function goToAnchor (id: string) {
+  close()
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  window.history.replaceState(null, '', `#${id}`)
 }
 
-function enter(el: HTMLElement, done: Function) {
-  const elHeight = el.getBoundingClientRect().height
-
-  el.style.setProperty('--height', `${elHeight}px`)
-  el.classList.add('enter')
-
-  setTimeout(() => {
-    done()
-  })
+function handleKeydown (event: KeyboardEvent) {
+  if (event.key === 'Escape' && props.isActive) close()
 }
 
-function afterEnter(el: HTMLElement) {
-  el.classList.add('expand')
-  el.classList.remove('enter')
-}
+watch(() => props.isActive, async (visible) => {
+  document.body.style.overflow = visible ? 'hidden' : ''
+  if (visible) {
+    await nextTick()
+    closeButton.value?.focus()
+  }
+})
 
-function leave(el: HTMLElement, done: Function) {
-  el.classList.remove('expand')
-  el.classList.add('enter')
-
-  setTimeout(() => {
-    done()
-  }, 1000)
-}
+onMounted(() => window.addEventListener('keydown', handleKeydown))
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
+  document.body.style.overflow = ''
+})
 </script>
 
 <template>
-  <div class="sidenav" :class="[isActive && 'sidenav--active']">
-    <div class="sidenav__top">
-      <Logo />
+  <aside class="hidden lg:block">
+    <nav class="no-scrollbar sticky top-28 max-h-[calc(100vh-8rem)] overflow-y-auto pr-3" aria-label="网站分类">
+      <p class="mb-3 px-3 text-xs font-semibold text-slate-400">网站目录</p>
+      <ul class="space-y-1">
+        <li v-for="menu in menus" :key="menu.title">
+          <a :href="`#${sectionId(menu.title)}`" class="category-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-500 transition-colors hover:bg-blue-50 hover:text-brand dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-blue-300" :aria-current="active === sectionId(menu.title) ? 'true' : 'false'" @click.prevent="goToAnchor(sectionId(menu.title))">
+            <AppIcon :name="sectionIcon(menu.title)" class="size-4 shrink-0" />
+            <span class="min-w-0 flex-1 truncate">{{ menu.title }}</span>
+            <span v-if="menu.links?.length" class="text-[11px] text-slate-400">{{ menu.links.length }}</span>
+          </a>
+        </li>
+      </ul>
+      <div class="mx-3 my-5 border-t border-slate-200 dark:border-white/10"></div>
+      <a href="https://github.com/luomor-web/website-nav" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 px-3 text-xs leading-5 text-slate-500 hover:text-brand dark:text-slate-400 dark:hover:text-blue-300">
+        <AppIcon name="github" class="size-4 shrink-0" />在 GitHub 上参与完善
+      </a>
+    </nav>
+  </aside>
+
+  <nav class="no-scrollbar sticky top-20 z-20 -mx-5 mb-8 flex gap-2 overflow-x-auto bg-canvas/95 px-5 py-3 backdrop-blur-lg sm:-mx-8 sm:px-8 lg:hidden dark:bg-night/95" aria-label="移动端网站分类">
+    <a v-for="menu in menus" :key="menu.title" :href="`#${sectionId(menu.title)}`" class="shrink-0 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300" @click.prevent="goToAnchor(sectionId(menu.title))">
+      {{ menu.title }}<span v-if="menu.links?.length" class="ml-1 text-slate-400">{{ menu.links.length }}</span>
+    </a>
+  </nav>
+
+  <Teleport to="body">
+    <div v-if="isActive" class="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm lg:hidden" @click.self="close">
+      <section id="mobile-menu" class="h-full w-[min(85vw,340px)] overflow-y-auto bg-white p-5 shadow-2xl dark:bg-night-raised" role="dialog" aria-modal="true" aria-label="网站分类导航">
+        <div class="flex items-center justify-between">
+          <span class="text-lg font-black">网站目录</span>
+          <button ref="closeButton" type="button" class="grid size-10 place-items-center rounded-full bg-slate-100 dark:bg-white/5" aria-label="关闭分类导航" @click="close">
+            <AppIcon name="close" class="size-5" />
+          </button>
+        </div>
+        <nav class="mt-6 grid gap-1">
+          <a v-for="menu in menus" :key="menu.title" :href="`#${sectionId(menu.title)}`" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-600 hover:bg-blue-50 hover:text-brand dark:text-slate-300 dark:hover:bg-white/5" @click.prevent="goToAnchor(sectionId(menu.title))">
+            <AppIcon :name="sectionIcon(menu.title)" class="size-4" />
+            <span class="flex-1">{{ menu.title }}</span>
+            <span v-if="menu.links?.length" class="text-xs text-slate-400">{{ menu.links.length }}</span>
+          </a>
+        </nav>
+      </section>
     </div>
-    <ul class="sidenav__list">
-      <li v-for="menu in innerMenus" :key="menu.title">
-        <template v-if="menu.subMenu">
-          <span
-            class="sidenav__list__item multiple"
-            @click="toggleExpand(menu)"
-          >
-            <span>
-              <i class="fam" :class="[menu.icon || 'fa-bookmark-o']"></i>
-              <span>{{ menu.title }}</span>
-            </span>
-            <span
-              class="arrow fa fa-angle-right"
-              :class="[menu.isExpand ? 'arrow--expand' : '']"
-            ></span>
-          </span>
-          <transition
-            :css="false"
-            @enter="enter"
-            @after-enter="afterEnter"
-            @leave="leave"
-          >
-            <ul v-if="menu.isExpand" class="sidenav__list__second">
-              <li
-                v-for="(m, index) in menu.subMenu"
-                :key="m.title"
-                :style="{
-                  '--offset-width': `-${index * 20 + 20}px`,
-                }"
-              >
-                <span
-                  class="sidenav__list__item"
-                  @click="goToAnchor(m.title.replace(/\s/, '_'))"
-                >
-                  <span>{{ m.title }}</span>
-                </span>
-              </li>
-            </ul>
-          </transition>
-        </template>
-
-        <span
-          v-else
-          class="sidenav__list__item"
-          @click="goToAnchor(menu.title.replace(/\s/, '_'))"
-        >
-          <i :class="menu.icon"></i>
-          <span>{{ menu.title }}</span>
-        </span>
-      </li>
-    </ul>
-  </div>
+  </Teleport>
 </template>
-
-<style lang="less">
-.sidenav {
-  width: var(--sidebar-width, 280px);
-  background: #2c2e2f;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  overflow-y: scroll;
-  z-index: 1;
-  transition: all 0.5s ease-in-out;
-
-  @media (max-width: 1000px) {
-    left: -100%;
-  }
-
-  &::-webkit-scrollbar {
-    width: var(--scrollbar-width, 5px);
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: #808281;
-    visibility: hidden;
-    transition: visibility 0.5s ease-in-out;
-  }
-
-  &:hover {
-    &::-webkit-scrollbar-thumb {
-      visibility: visible;
-    }
-  }
-
-  &--active {
-    left: 0;
-  }
-
-  &__top {
-    height: 90px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    flex-shrink: 0;
-  }
-
-  &__list {
-    margin-top: 0;
-    margin-bottom: 0;
-    padding: 20px 40px;
-    list-style: none;
-    flex: 1;
-
-    &__item {
-      color: #979898;
-      text-decoration: none;
-      display: block;
-      padding: 13px 5px;
-      border-bottom: 1px solid #313437;
-      transition: all 220ms ease-in-out;
-      cursor: pointer;
-
-      &:hover {
-        color: #fff;
-      }
-
-      i {
-        display: inline-block;
-        margin-right: 15px;
-      }
-
-      &.multiple {
-        user-select: none;
-
-        .arrow {
-          float: right;
-          transition: all 0.3s ease-in-out;
-
-          &--expand {
-            transform: rotate(90deg);
-          }
-        }
-      }
-    }
-
-    &__second {
-      list-style: none;
-      overflow: hidden;
-      transition: all 0.25s ease;
-
-      &.enter {
-        height: 0;
-      }
-
-      li {
-        transition: all 0.5s cubic-bezier(0.64, -0.01, 0.23, 0.98);
-        transform: translateX(var(--offset-width));
-        opacity: 0;
-      }
-
-      &.expand {
-        height: var(--height);
-
-        li {
-          transform: translateX(0);
-          opacity: 1;
-        }
-      }
-    }
-  }
-}
-</style>

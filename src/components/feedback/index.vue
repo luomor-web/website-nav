@@ -3,6 +3,7 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { reactive, ref } from 'vue'
 import { createWebsite, goAuthorize } from '@/apis/github'
 import { useGithubAccess, useGlobalFeedbackVisible } from '@/store'
+import AppIcon from '@/components/app-icon.vue'
 
 const isActive = useGlobalFeedbackVisible()
 const isSubmitSuccess = ref(false)
@@ -34,159 +35,45 @@ const handleToggleFeedback = () => {
 }
 
 const handleSubmit = async () => {
-  if (loadingState.submit || isSubmitSuccess.value) {
-    return
-  }
-
+  if (loadingState.submit || isSubmitSuccess.value) return
   const isValid = await formRef.value?.validate()
-
-  if (!isValid) {
-    return
-  }
+  if (!isValid) return
 
   loadingState.submit = true
   // @ts-expect-error form.value already with the data
   const { error } = await createWebsite(form.value)
-
   if (!error.value) {
     isSubmitSuccess.value = true
-
-    setTimeout(() => {
-      isActive.value = false
-    }, 1000)
+    setTimeout(() => { isActive.value = false }, 1000)
   }
-
   loadingState.submit = false
 }
 </script>
 
 <template>
-  <div class="feedback" title="添加链接" @click="handleToggleFeedback">
-    <i
-      class="fa-plus"
-      :class="{
-        active: isActive,
-      }"
-    ></i>
+  <div>
+    <button type="button" class="fixed bottom-20 right-6 z-30 grid size-12 place-items-center rounded-full bg-sun text-ink shadow-xl transition-colors hover:bg-yellow-300" title="添加链接" aria-label="推荐一个网站" :aria-expanded="isActive" @click="handleToggleFeedback">
+      <AppIcon name="plus" class="size-5 transition-transform" :class="{ 'rotate-45': isActive }" />
+    </button>
 
     <Teleport to="body">
-      <transition name="pop">
-        <div v-show="isActive" class="feedback-modal">
-          <h3 style="text-align: center; margin-top: 0">添加导航</h3>
-          <el-form
-            ref="formRef"
-            :model="form"
-            label-position="top"
-            :rules="rules"
-          >
-            <el-form-item label="网站标题" prop="title">
-              <el-input v-model="form.title" placeholder="请输入网站标题" />
-            </el-form-item>
-            <el-form-item label="网站链接" prop="url">
-              <el-input v-model="form.url" placeholder="请输入网站链接" />
-            </el-form-item>
-            <el-form-item label="网站简介">
-              <el-input
-                v-model="form.desc"
-                :autosize="{ minRows: 2, maxRows: 4 }"
-                type="textarea"
-                placeholder="请输入网站简介"
-              />
-            </el-form-item>
-
-            <el-button
-              v-if="!githubAccessToken"
-              class="feedback-modal__authorize"
-              color="#24292f"
-              round
-              @click="goAuthorize"
-            >
-              <i class="fa-github" style="margin-right: 10px"></i>
-              使用 github 登录
-            </el-button>
-            <el-button
-              v-else
-              class="feedback-modal__submit"
-              :type="isSubmitSuccess ? 'success' : 'primary'"
-              :loading="loadingState.submit"
-              @click="handleSubmit"
-              >{{ `提交${isSubmitSuccess ? '成功' : ''}` }}</el-button
-            >
-          </el-form>
+      <Transition name="pop">
+        <div v-if="isActive" class="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 px-4 backdrop-blur-sm" @click.self="handleToggleFeedback" @keydown.esc="handleToggleFeedback">
+          <section class="feedback-panel max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl dark:bg-night-raised" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
+            <div class="mb-6 flex items-center justify-between">
+              <div><h2 id="feedback-title" class="text-xl font-black">推荐一个网站</h2><p class="mt-1 text-xs text-slate-400">登录 GitHub 后提交，由项目维护者审核收录。</p></div>
+              <button type="button" class="grid size-9 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-slate-300" aria-label="关闭推荐表单" @click="handleToggleFeedback"><AppIcon name="close" class="size-4" /></button>
+            </div>
+            <el-form ref="formRef" :model="form" label-position="top" :rules="rules">
+              <el-form-item label="网站标题" prop="title"><el-input v-model="form.title" placeholder="例如：Vue.js" /></el-form-item>
+              <el-form-item label="网站链接" prop="url"><el-input v-model="form.url" placeholder="https://example.com" /></el-form-item>
+              <el-form-item label="网站简介"><el-input v-model="form.desc" :autosize="{ minRows: 3, maxRows: 5 }" type="textarea" placeholder="一句话说明这个网站能做什么" /></el-form-item>
+              <el-button v-if="!githubAccessToken" class="feedback-modal__authorize" color="#17233b" @click="goAuthorize"><AppIcon name="github" class="mr-2 size-4" />使用 GitHub 登录</el-button>
+              <el-button v-else class="feedback-modal__submit" :type="isSubmitSuccess ? 'success' : 'primary'" :loading="loadingState.submit" @click="handleSubmit">{{ isSubmitSuccess ? '提交成功' : '提交推荐' }}</el-button>
+            </el-form>
+          </section>
         </div>
-      </transition>
+      </Transition>
     </Teleport>
   </div>
 </template>
-
-<style lang="less">
-.feedback {
-  position: fixed;
-  bottom: 80px;
-  right: 30px;
-  width: 50px;
-  height: 50px;
-  background-color: navajowhite;
-  box-shadow: 1px 1px 4px 1px #ddd;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.4s ease;
-
-  &:hover {
-    box-shadow: 1px 2px 8px 2px #ddd;
-    cursor: pointer;
-    transform: translateY(-1px);
-  }
-
-  .fa-plus {
-    font-size: 22px;
-    color: lightcoral;
-    transition: all 0.2s linear;
-
-    &.active {
-      transform: rotate(-135deg);
-    }
-  }
-
-  &-modal {
-    position: absolute;
-    bottom: 140px;
-    right: 30px;
-    width: 320px;
-    height: 420px;
-    background-color: #f8f8f8;
-    border-radius: 5px;
-    border: 1px solid #eee;
-    box-shadow: 0px 0px 10px 4px #f1f1f1;
-    padding: 24px 20px;
-    overflow: auto;
-
-    &__submit,
-    &__authorize {
-      width: 100%;
-      margin-top: 10px;
-    }
-  }
-}
-
-.pop-enter-from,
-.pop-leave-to {
-  transform: scale(0);
-  transform-origin: 100% 100%;
-  opacity: 0.6;
-}
-
-.pop-enter-to,
-.pop-leave-from {
-  transform: scale(1);
-  transform-origin: 100% 100%;
-  opacity: 1;
-}
-
-.pop-enter-active,
-.pop-leave-active {
-  transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
-}
-</style>

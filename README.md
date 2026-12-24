@@ -14,7 +14,8 @@
 
 ## 特点
 
-- `cmd + k` 全局搜索网站关键字
+- `cmd/ctrl + k` 全局搜索网站关键字
+- 深浅色模式与随机网站推荐
 - `github` 账号登录快捷推荐实用网站
 - 移动端适配
 
@@ -24,7 +25,7 @@
 
 ## 项目开发
 
-本项目基于 vue3 + vite2 搭建，开发流程如下
+本项目基于 Vue 3 + Vite 3 + Tailwind CSS 搭建，开发流程如下
 
 ```shell
 # 1. 克隆项目代码
@@ -35,6 +36,10 @@ $ pnpm install
 
 # 3. 启动本地服务
 $ pnpm dev
+
+# 4. 代码检查与生产构建
+$ pnpm lint
+$ pnpm build
 ```
 
 所有网站的收录文件在 `/src/config/websites/` 下存放。

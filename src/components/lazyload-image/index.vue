@@ -1,50 +1,18 @@
 <script lang="ts" setup>
-import { onMounted, ref } from 'vue'
+defineProps<{
+  src: string
+  alt?: string
+  defaultSrc?: string
+}>()
 
-withDefaults(
-  defineProps<{
-    src: string
-    alt?: string
-    defaultSrc?: string
-  }>(),
-  {
-    alt: 'img',
-    // 默认灰色背景
-    defaultSrc:
-      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWAQMAAAAGz+OhAAAAA1BMVEXu7u6DSdFtAAAAGklEQVRIx+3BMQEAAADCIPuntsYOYAAAQN4BC7gAAY4I5JIAAAAASUVORK5CYII=',
-  }
-)
-
-const lazyImageRef = ref()
-
-const io = new IntersectionObserver((entries) => {
-  const { target, isIntersecting } = entries[0]
-
-  if (isIntersecting) {
-    ;(target as HTMLImageElement).src =
-      target.getAttribute('data-img-src') || ''
-    io.unobserve(target)
-    io.disconnect()
-  }
-})
-
-onMounted(() => {
-  io.observe(lazyImageRef.value)
-})
+function handleError (event: Event) {
+  const image = event.target as HTMLImageElement
+  if (image.dataset.fallbackApplied) return
+  image.dataset.fallbackApplied = 'true'
+  image.src = '/default-link.png'
+}
 </script>
 
 <template>
-  <img
-    ref="lazyImageRef"
-    class="lazy-img"
-    :src="defaultSrc"
-    :alt="alt"
-    :data-img-src="src"
-  />
+  <img :src="src" :alt="alt || '网站图标'" loading="lazy" decoding="async" @error="handleError">
 </template>
-
-<style>
-.lazy-img {
-  aspect-ratio: 1/1;
-}
-</style>

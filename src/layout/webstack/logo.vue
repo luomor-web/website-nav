@@ -1,44 +1,15 @@
-<script setup lang="ts">
-// import { withBase } from 'vitepress'
-</script>
-
 <template>
-  <div class="logo">
-    <img src="/logo.png" width="197" height="80" alt="website-nav-logo" />
-  </div>
+  <a href="/" class="flex items-center gap-3" aria-label="烙馍网实用网址导航首页">
+    <span class="grid size-10 place-items-center rounded-xl bg-brand text-white shadow-lg shadow-brand/20">
+      <AppIcon name="spark" class="size-6" />
+    </span>
+    <span>
+      <span class="block text-lg font-black tracking-tight text-ink dark:text-white">烙馍网</span>
+      <span class="block text-xs text-slate-500 dark:text-slate-400">实用网址导航</span>
+    </span>
+  </a>
 </template>
 
-<style lang="less">
-.logo {
-  height: 80px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-
-  &--main {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 2rem;
-    background: linear-gradient(90deg, #00dbde 0%, #fc00ff 100%);
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-    font-family: 'dd';
-  }
-
-  &--desc {
-    padding-top: 8px;
-    background: linear-gradient(90deg, #66a6ff 0%, #89f7fe 100%);
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-    font-style: italic;
-    font-weight: 500;
-    letter-spacing: 10px;
-    font-size: 1.1rem;
-  }
-}
-</style>
+<script setup lang="ts">
+import AppIcon from '@/components/app-icon.vue'
+</script>

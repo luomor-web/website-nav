@@ -1,181 +1,65 @@
 <script lang="ts" setup>
+import { computed, ref } from 'vue'
 import LazyloadImage from '@/components/lazyload-image/index.vue'
+import AppIcon from '@/components/app-icon.vue'
+import { sectionIcon, sectionId } from '@/utils/common'
+import type { ILink } from '@/config/websites'
 
-defineProps({
+const props = defineProps<{
   section: {
-    type: Object,
-    default: () => ({}),
-  },
-})
+    title: string
+    links: ILink[]
+  }
+}>()
 
+const expanded = ref(false)
+const visibleLinks = computed(() => expanded.value ? props.section.links : props.section.links.slice(0, 6))
+
+function hostname (url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
 </script>
 
 <template>
-  <div class="nav-section">
-    <h4 :id="section.title.replace(/\s/, '_')" class="nav-section__title">
-      <i class="fa-tags"></i>
-      {{ section.title }}
-    </h4>
-    <div class="nav-section__content">
-      <div
-        v-for="link in section.links"
-        :key="link.url"
-        class="nav-section__item"
-      >
-        <a :href="link.url" target="_blank">
-          <div class="nav-section__item__left">
-            <client-only>
-              <LazyloadImage
-                :src="
-                  link.logo
-                    ? `/assets/logos/${link.logo}`
-                    : '/default-link.png'
-                "
-                :alt="link.title"
-                default-src="/default-link.png"
-              />
-            </client-only>
-          </div>
-          <div class="nav-section__item__right">
-            <h3 class="nav-section__item__right__title">{{ link.title }}</h3>
-            <p class="nav-section__item__right__desc">{{ link.description }}</p>
-          </div>
-        </a>
-        <div class="nav-section__item__tip">{{ link.url }}</div>
+  <section :id="sectionId(section.title)" data-nav-section class="mb-14 scroll-mt-32 last:mb-0" :aria-labelledby="`title-${sectionId(section.title)}`">
+    <div class="flex items-center gap-3">
+      <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-brand dark:bg-blue-400/10 dark:text-blue-300">
+        <AppIcon :name="sectionIcon(section.title)" class="size-5" />
+      </span>
+      <div class="flex flex-wrap items-baseline gap-x-3">
+        <h2 :id="`title-${sectionId(section.title)}`" class="text-xl font-black tracking-tight sm:text-2xl">{{ section.title }}</h2>
+        <span class="text-xs text-slate-400">{{ section.links.length }} 个网站</span>
       </div>
     </div>
-  </div>
+
+    <div class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <article v-for="(link, index) in visibleLinks" :key="`${link.title}-${index}`" class="tool-card overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-white/10 dark:bg-night-raised">
+        <a :href="link.url" target="_blank" rel="noopener noreferrer" class="block p-5" :aria-label="`访问 ${link.title}`">
+          <div class="flex items-center gap-3">
+            <span class="grid size-12 shrink-0 place-items-center rounded-xl border border-slate-100 bg-slate-50 p-2 dark:border-white/10 dark:bg-white/5">
+              <LazyloadImage :src="link.logo ? `/assets/logos/${link.logo}` : '/default-link.png'" :alt="link.title" default-src="/default-link.png" class="size-full object-contain" />
+            </span>
+            <h3 class="min-w-0 flex-1 truncate text-[15px] font-bold">{{ link.title }}</h3>
+            <span class="card-arrow grid size-8 shrink-0 place-items-center rounded-full bg-slate-50 text-slate-400 dark:bg-white/5">
+              <AppIcon name="arrow-up-right" class="size-4" />
+            </span>
+          </div>
+          <p class="mt-4 line-clamp-2 min-h-10 text-sm leading-5 text-slate-500 dark:text-slate-400">{{ link.description }}</p>
+        </a>
+        <div class="mx-5 flex min-h-11 items-center justify-between gap-3 border-t border-slate-100 py-3 text-xs dark:border-white/10">
+          <span class="truncate text-slate-400">{{ hostname(link.url) }}</span>
+          <span class="shrink-0 font-semibold text-brand dark:text-blue-300">访问网站</span>
+        </div>
+      </article>
+    </div>
+
+    <button v-if="section.links.length > 6" type="button" class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 py-3 text-sm font-semibold text-slate-500 transition-colors hover:border-brand hover:text-brand dark:border-white/15 dark:text-slate-400 dark:hover:border-blue-400 dark:hover:text-blue-300" :aria-expanded="expanded" @click="expanded = !expanded">
+      {{ expanded ? '收起网站' : `展开其余 ${section.links.length - 6} 个网站` }}
+      <AppIcon name="chevron" class="size-4 transition-transform" :class="{ 'rotate-180': expanded }" />
+    </button>
+  </section>
 </template>
-
-<style lang="less">
-.nav-section {
-  color: #555;
-  padding: 0 30px;
-  margin-bottom: 36px;
-
-  &__title {
-    font-size: 17px;
-    font-weight: 400;
-
-    i {
-      margin-right: 7px;
-    }
-  }
-
-  &__content {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px 25px;
-  }
-
-  &__item {
-    position: relative;
-    width: 22%;
-    padding: 12px 15px;
-    background: #fff;
-    border-radius: 4px;
-    border: 1px solid #e4ecf3;
-    transition: all 0.3s ease;
-
-    @media (max-width: 1440px) {
-      width: 28%;
-    }
-    @media (max-width: 1260px) {
-      width: 43%;
-    }
-    @media (max-width: 1000px) {
-      width: 100%;
-    }
-
-    a {
-      display: flex;
-      align-items: center;
-      text-decoration: none;
-      color: inherit;
-
-      &::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-      }
-    }
-
-    &__tip {
-      position: absolute;
-      top: 0;
-      left: 50%;
-      width: 90%;
-      transform: translate(-50%, -25px);
-      transition: opacity 0.7s ease-in-out;
-      text-align: center;
-      padding: 10px;
-      background: rgba(0, 0, 0, 0.8);
-      color: #eee;
-      border-radius: 3px;
-      word-break: break-all;
-      cursor: default;
-      opacity: 0;
-
-      &::after {
-        content: '';
-        position: absolute;
-        top: 100%;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 0;
-        height: 0;
-        border: 5px solid transparent;
-        border-top-color: rgba(0, 0, 0, 0.8);
-      }
-    }
-
-    &:hover {
-      transform: translate3d(0, -6px, 0);
-      box-shadow: 0 26px 40px -24px rgba(0, 36, 100, 0.3);
-      cursor: pointer;
-    }
-
-    &:hover &__tip {
-      opacity: 0.9;
-    }
-
-    &__left {
-      width: 40px;
-      height: 40px;
-      margin-right: 13px;
-      border-radius: 50%;
-      overflow: hidden;
-
-      img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-      }
-    }
-
-    &__right {
-      flex: 1;
-
-      &__title {
-        margin: 4px 0;
-        font-size: 13px;
-      }
-
-      &__desc {
-        margin: 4px 0;
-        color: #979898;
-        font-size: 13px;
-        line-height: 1.4;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-      }
-    }
-  }
-}
-</style>
