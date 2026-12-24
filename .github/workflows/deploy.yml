@@ -30,7 +30,8 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          # pnpm 7.12.2 fails registry downloads with Node 22's built-in fetch.
+          node-version: 16
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
