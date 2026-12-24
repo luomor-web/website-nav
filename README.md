@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://luomor-web.github.io/website-nav" target="_blank">
-    <img src="./public/logo.png" alt="website-nave-logo">
+    <img src="./public/logo.png" alt="website-nave-logo" width="197" height="80">
   </a>
 </p>
 
